@@ -18,15 +18,15 @@ tar -xzf steamcmd.tar.gz -C /mnt/server/steamcmd
 cd /mnt/server/steamcmd
 export HOME=/mnt/server
 
-BRANCH_FLAGS=""
+BRANCH_FLAGS=()
 if [[ -n "${SBOX_BRANCH:-}" ]]; then
-    BRANCH_FLAGS="-beta ${SBOX_BRANCH}"
+    BRANCH_FLAGS=(-beta "${SBOX_BRANCH}")
 fi
 
 ./steamcmd.sh \
     +force_install_dir /mnt/server \
     +login "${STEAM_USER}" "${STEAM_PASS:-}" "${STEAM_AUTH:-}" \
-    +app_update 1892930 ${BRANCH_FLAGS} validate \
+    +app_update 1892930 "${BRANCH_FLAGS[@]}" validate \
     +quit
 
 mkdir -p /mnt/server/.steam/sdk32 /mnt/server/.steam/sdk64
