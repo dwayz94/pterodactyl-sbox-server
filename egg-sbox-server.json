@@ -1,0 +1,113 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED FOR PTERODACTYL IMPORT",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-04-21T00:00:00+00:00",
+    "name": "s&box Dedicated Server",
+    "author": "contact@dwayz.fr",
+    "description": "Installs and runs an s&box dedicated server. Supports both published package identifiers and uploaded local .sbproj projects.",
+    "features": null,
+    "docker_images": {
+        "ghcr.io/parkervcp/installers:debian": "Debian"
+    },
+    "file_denylist": [],
+    "startup": "./sbox-server +game \"{{GAME_TARGET}}\" {{MAP_TARGET}} +hostname \"{{SERVER_HOSTNAME}}\" {{SERVER_TOKEN_ARG}} {{EXTRA_ARGS}}",
+    "config": {
+        "files": "{}",
+        "startup": "{\r\n    \"done\": \"Connected to Steam\"\r\n}",
+        "logs": "{}",
+        "stop": "quit"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/bash\n# s&box Dedicated Server installation script\n# shellcheck disable=SC2086\n\nset -euo pipefail\n\nif [[ \"${STEAM_USER:-}\" == \"\" ]]; then\n    echo -e \"steam user is not set.\\n\"\n    echo -e \"Using anonymous user.\\n\"\n    STEAM_USER=\"anonymous\"\n    STEAM_PASS=\"\"\n    STEAM_AUTH=\"\"\nfi\n\nmkdir -p /mnt/server /mnt/server/steamcmd /mnt/server/steamapps\n\ncd /tmp\ncurl -sSL -o steamcmd.tar.gz https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz\ntar -xzf steamcmd.tar.gz -C /mnt/server/steamcmd\n\ncd /mnt/server/steamcmd\nexport HOME=/mnt/server\n\nBRANCH_FLAGS=\"\"\nif [[ -n \"${SBOX_BRANCH:-}\" ]]; then\n    BRANCH_FLAGS=\"-beta ${SBOX_BRANCH}\"\nfi\n\n./steamcmd.sh \\\n    +force_install_dir /mnt/server \\\n    +login \"${STEAM_USER}\" \"${STEAM_PASS:-}\" \"${STEAM_AUTH:-}\" \\\n    +app_update 1892930 ${BRANCH_FLAGS} validate \\\n    +quit\n\nmkdir -p /mnt/server/.steam/sdk32 /mnt/server/.steam/sdk64\ncp -f linux32/steamclient.so /mnt/server/.steam/sdk32/steamclient.so\ncp -f linux64/steamclient.so /mnt/server/.steam/sdk64/steamclient.so\n\nchmod +x /mnt/server/sbox-server || true\n\necho \"s&box dedicated server installation completed.\"\n",
+            "container": "ghcr.io/parkervcp/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Game Target",
+            "description": "Published package ident, optionally with a local .sbproj path like /mnt/server/game/downrp.sbproj.",
+            "env_variable": "GAME_TARGET",
+            "default_value": "facepunch.walker",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:255"
+        },
+        {
+            "name": "Map Target",
+            "description": "Optional map package ident. Leave empty when using only a project path or when no explicit map is needed.",
+            "env_variable": "MAP_TARGET",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:255"
+        },
+        {
+            "name": "Server Hostname",
+            "description": "Server title shown in the browser.",
+            "env_variable": "SERVER_HOSTNAME",
+            "default_value": "My s&box Dedicated Server",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:120"
+        },
+        {
+            "name": "Server Token Arg",
+            "description": "Optional full argument, for example: +net_game_server_token YOUR_TOKEN",
+            "env_variable": "SERVER_TOKEN_ARG",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:255"
+        },
+        {
+            "name": "Extra Arguments",
+            "description": "Optional extra startup arguments appended as-is.",
+            "env_variable": "EXTRA_ARGS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:512"
+        },
+        {
+            "name": "s&box Branch",
+            "description": "Optional Steam branch for install or update, for example staging.",
+            "env_variable": "SBOX_BRANCH",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:64"
+        },
+        {
+            "name": "Steam User",
+            "description": "Steam account for install. Leave empty for anonymous install.",
+            "env_variable": "STEAM_USER",
+            "default_value": "anonymous",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:64"
+        },
+        {
+            "name": "Steam Password",
+            "description": "Steam password when a non-anonymous account is used.",
+            "env_variable": "STEAM_PASS",
+            "default_value": "",
+            "user_viewable": false,
+            "user_editable": true,
+            "rules": "nullable|string|max:128"
+        },
+        {
+            "name": "Steam Guard Code",
+            "description": "Optional Steam guard or auth code when required.",
+            "env_variable": "STEAM_AUTH",
+            "default_value": "",
+            "user_viewable": false,
+            "user_editable": true,
+            "rules": "nullable|string|max:128"
+        }
+    ]
+}
